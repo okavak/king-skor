@@ -97,9 +97,21 @@ export function currentCaller(game) {
   return callerForHand(game, game.hands.length);
 }
 
-// Sıradaki elin kartını dağıtan: bir önceki eli söyleyen.
+// Sıradaki elin kartını dağıtan: bir önceki eli söyleyen. İlk elin dağıtanı bilinmez (null): kartlar oyun
+// uygulamaya girilmeden önce dağıtılır ve ilk eli karo ikilisi olan söyler, yani söyleyenden geriye sayılamaz.
 export function currentDealer(game) {
-  return dealerBefore(currentCaller(game));
+  return game.hands.length === 0 ? null : dealerBefore(currentCaller(game));
+}
+
+// Yeni oyunda ilk eli söyleyen koltuk. İlk oyunda 1. sıradaki: karo ikilisi olan oyuncu listenin başına yazılır.
+// Sonraki oyunlarda ilk söyleyen her oyun bir koltuk ilerler.
+export const openingCaller = last => (last ? callerAfter(callerForHand(last, 0)) : 0);
+
+// Sıra satırı: "Ali dağıtıyor, Veli söylüyor". İlk elin dağıtanı bilinmediği için o elde yalnızca "Veli söylüyor".
+export function turnText(game) {
+  const caller = game.players[currentCaller(game)];
+  const dealer = currentDealer(game);
+  return dealer === null ? `${caller} söylüyor` : `${game.players[dealer]} dağıtıyor, ${caller} söylüyor`;
 }
 
 export function withHand(game, hand) {
@@ -119,7 +131,8 @@ export function withoutHand(game, index) {
 }
 
 // Oyun ortası sıra düzeltme: sıradaki eli `dealer` koltuğu dağıtır, bir sonraki koltuk söyler.
-// Oynanmış ellerin söyleyeni buna göre yeniden damgalanır.
+// Oynanmış ellerin söyleyeni buna göre yeniden damgalanır. İlk el oynanmadan önce dağıtan bilinmediği için
+// arayüz söyleyeni sorar ve buraya dealerBefore(söyleyen) verir.
 export function withCurrentDealer(game, dealer) {
   const firstDealer = ((callerAfter(dealer) - game.hands.length) % PLAYER_COUNT + PLAYER_COUNT) % PLAYER_COUNT;
   const next = { ...game, firstDealer };

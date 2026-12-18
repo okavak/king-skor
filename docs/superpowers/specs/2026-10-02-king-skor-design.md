@@ -136,7 +136,7 @@ localStorage anahtarları: `king:v1:current`, `king:v1:history`, `king:v1:settin
 2. **Yeni oyun**: kalıcı oyuncu listesi (roster). Listeden dokunarak 4 kişi seçilir; dokunma sırası
    koltuk sırasıdır ve 1–4 rozetiyle gösterilir (kullanıcının alıştığı uygulamayla aynı kalıp). "Yeni
    oyuncu ekle" ile listeye isim eklenir (benzersiz, tr-TR büyük/küçük harf duyarsız), "Düzenle" ile
-   listeden çıkarılır. Dört kişi seçilince ilk dağıtan seçimi (varsayılan 1. koltuk) ve "Rastgele" görünür.
+   listeden çıkarılır. Dört kişi seçilince "İlk eli söyleyen" seçimi (varsayılan 1. koltuk) ve "Rastgele" görünür.
 3. **Oyun tablosu** (rakip uygulamalarla ortak dil): başlık (el sayacı "7/20", dağıtan rozeti),
    "Basit | Detaylı" geçişi. **Basit**: oyuncu başına satır → 2 daire (koz hakkı) + 3 üçgen (ceza
    hakkı; kullanılanlar dolu), ad, büyük toplam (işarete göre renkli), sıradaki dağıtan vurgulu.
@@ -252,9 +252,22 @@ gruptayken biten oyunlar Cloudflare Worker + D1'deki ortak kayda da gider. Ayrı
   Kodda söyleyen `callerForHand` / `currentCaller`, dağıtan `currentDealer` (söyleyenden bir önceki koltuk).
 - Tablo: söyleyenin satırında altın çizgi ve "söylüyor", bir önceki koltukta "dağıtıyor"; alt çubukta
   "Ali dağıtıyor, Veli söylüyor". "X konuşuyor" yazıları "X söylüyor" oldu (kullanıcının sözcüğü).
-- Yeni oyun: "İlk dağıtan" artık gerçekten kartı dağıtanı seçer; bir sonraki koltuk ilk eli söyler
-  ("Ali dağıtacak, Veli söyleyecek"). Varsayılan ilk dağıtan her yeni oyunda bir koltuk ilerler.
-- "Dağıtan sırasını düzelt" gerçek dağıtanı sorar ve sırayı ona göre kurar (`withCurrentDealer`).
+- Yeni oyun: ilk eli SÖYLEYEN seçilir (ilk eli kimin dağıttığı sorulmaz; aşağıdaki 2026-12-19 düzeltmesine bakın).
+  Varsayılan ilk söyleyen, ilk oyunda 1. koltuk; sonraki her oyunda bir koltuk ilerler.
+- "Dağıtan sırasını düzelt" gerçek dağıtanı sorar ve sırayı ona göre kurar (`withCurrentDealer`). İlk el
+  oynanmadan önce dağıtan bilinmediği için o zaman "İlk eli kim söylüyor?" diye sorar.
+
+### Düzeltme (2026-12-19, kullanıcı düzeltmesi): ilk elin dağıtanı bilinmez
+
+- Kural (kullanıcı): oyun karo ikilisi kimdeyse onunla başlar ve oyuncular ona göre sıralanır, yani ilk eli 1. sıradaki
+  oyuncu söyler. İlk elin kartını kimin dağıttığı bilinmez (kartlar oyun uygulamaya girilmeden dağıtılmıştır).
+- Hata: 11. bölümün ilk sürümü "İlk dağıtan"ı seçtirip bir sonraki koltuğu söyleyen yapıyordu ve varsayılan 1. koltuktu.
+  İlk oyunda "1. oyuncu dağıtıyor, 2. oyuncu söylüyor" görünüyor, her elin söyleyeni (ve ceza/koz hakları) bir koltuk
+  kayıyordu. Eski davranış (b41d4fe öncesi): seçilen koltuk ilk eli söyler, ilk oyunda varsayılan 1. koltuk.
+- `currentDealer(game)` ilk elde `null` döner; tablo ve alt çubuk yalnızca "Ali söylüyor" yazar, kimse "dağıtıyor"
+  olmaz. İkinci elden itibaren "Ali dağıtıyor, Veli söylüyor". Satırı `turnText(game)` üretir.
+- Yeni oyunda seçilen koltuk doğrudan `game.firstDealer` olur (kayıt değişmedi). `openingCaller(last)`: ilk oyunda 0,
+  sonrasında geçen oyunun ilk söyleyeninden bir sonraki koltuk. Sonraki oyunlarda ilk elin dağıtanı da yazılmaz.
 - `tests/sw.test.js`: açılış modüllerinin içe aktardığı her adın gerçekten dışa aktarıldığı denetlenir
   (adı değişen bir işlev app.js'de eski adıyla kalırsa uygulama hiç açılmaz).
 

@@ -305,7 +305,7 @@ test('summaryText reflects outcomes', () => {
 });
 
 // ---- söyleyen ve dağıtan: bir önceki eli söyleyen dağıtır, ondan sonraki söyler ----
-import { currentDealer, callerAfter, dealerBefore, withCurrentDealer } from '../rules.js';
+import { currentDealer, callerAfter, dealerBefore, withCurrentDealer, openingCaller, turnText } from '../rules.js';
 
 test('the seat after the dealer calls, and both wrap around the table', () => {
   assert.deepEqual([0, 1, 2, 3].map(callerAfter), [1, 2, 3, 0]);
@@ -314,7 +314,7 @@ test('the seat after the dealer calls, and both wrap around the table', () => {
 
 test('whoever called the last hand deals the next one', () => {
   let g = createGame({ players, firstDealer: 3 }); // ilk eli Zeynep (3) söyler
-  assert.equal(currentDealer(g), 2, 'ilk eli, söyleyenden bir önceki koltuk dağıtır');
+  assert.equal(currentDealer(g), null, 'ilk elin dağıtanı bilinmez: kartlar oyun girilmeden önce dağıtılmıştır');
   g = withHand(g, makeHand('el', 3, [13, 0, 0, 0]));
   assert.equal(currentDealer(g), 3, '1. eli söyleyen Zeynep 2. eli dağıtır');
   assert.equal(currentCaller(g), 0, 'ondan sonraki (Ali) söyler');
@@ -335,6 +335,46 @@ test('withCurrentDealer: the chosen seat deals the next hand and played hands ar
   assert.deepEqual(quotaState(fixed).cezaLeft, [3, 2, 2, 2], 'haklar yeni söyleyenlere göre');
   assert.deepEqual(g.hands.map(h => h.dealer), [0, 1, 2], 'original untouched');
   assert.equal(g.firstDealer, 0);
+});
+
+// İlk oyunda ilk eli karo ikilisi olan söyler ve oyuncular ona göre sıralanır: 1. sıradaki oyuncu söyler.
+// İlk elin kartını kimin dağıttığı bilinmez; yanlışlıkla "1. dağıtıyor, 2. söylüyor" kurulursa tüm sıra bir koltuk kayar.
+test('the first game is opened by seat 1, and nobody is named as its dealer', () => {
+  const g = createGame({ players, firstDealer: openingCaller(null) });
+  assert.equal(currentCaller(g), 0, '1. sıradaki söyler');
+  assert.equal(callerForHand(g, 0), 0);
+  assert.equal(currentDealer(g), null);
+  assert.equal(turnText(g), 'Ali söylüyor');
+  assert.equal(openingCaller(undefined), 0);
+});
+
+test('every later game opens one seat further than the game before, around the table', () => {
+  assert.equal(openingCaller(createGame({ players, firstDealer: 0 })), 1);
+  assert.equal(openingCaller(createGame({ players, firstDealer: 2 })), 3);
+  assert.equal(openingCaller(createGame({ players, firstDealer: 3 })), 0);
+});
+
+test('turnText: only the caller on the first hand, then "dealer deals, caller calls"', () => {
+  let g = createGame({ players, firstDealer: 0 });
+  assert.equal(turnText(g), 'Ali söylüyor');
+  g = withHand(g, makeHand('el', 0, [13, 0, 0, 0]));
+  assert.equal(turnText(g), 'Ali dağıtıyor, Ayşe söylüyor', 'eli söyleyen Ali bir sonrakini dağıtır');
+  g = withHand(g, makeHand('kupa', 1, [13, 0, 0, 0]));
+  assert.equal(turnText(g), 'Ayşe dağıtıyor, Mehmet söylüyor');
+  // Başa dönüş: 4. eli Zeynep söyledi, 5. eli o dağıtır, Ali söyler.
+  g = withHand(g, makeHand('erkek', 2, [8, 0, 0, 0]));
+  g = withHand(g, makeHand('kiz', 3, [4, 0, 0, 0]));
+  assert.equal(turnText(g), 'Zeynep dağıtıyor, Ali söylüyor');
+});
+
+test('before the first hand the caller is set directly; the dealer stays unknown', () => {
+  const g = createGame({ players, firstDealer: 1 });
+  // Uygulama menüsü ilk el için "ilk eli kim söylüyor?" diye sorar: seçilen koltuk söyler.
+  const fixed = withCurrentDealer(g, dealerBefore(2));
+  assert.equal(currentCaller(fixed), 2);
+  assert.equal(fixed.firstDealer, 2);
+  assert.equal(currentDealer(fixed), null);
+  assert.equal(g.firstDealer, 1, 'original untouched');
 });
 
 test('isValidGame rejects hand types that are inherited object properties', () => {

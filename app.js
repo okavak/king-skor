@@ -1,7 +1,7 @@
 // app.js — King Skor arayüzü. Görünümler şablon dizgisi üretir; olaylar data-action ile delege edilir.
 import {
   HAND_TYPES, TYPE_BY_ID, SUITS, PLAYER_COUNT, DEFAULT_RULES, cloneRules, handsTotal, createGame, makeHand,
-  handScores, validateCounts, formatPoints, callerForHand, currentCaller, currentDealer, callerAfter, gameTotals, quotaState, availableTypes,
+  handScores, validateCounts, formatPoints, callerForHand, currentCaller, currentDealer, dealerBefore, openingCaller, turnText, gameTotals, quotaState, availableTypes,
   isFinished, withHand, withHandReplaced, withoutHand, standings, summaryText, speechText, expectedGameTotal,
   kingSeat, outcomes, withCurrentDealer, kozNeeded, gameAvans, withAvans,
 } from './rules.js';
@@ -43,7 +43,7 @@ const state = {
   boardMode: 'simple',        // simple | detail
   sheet: null,                // { step: 'type'|'counts', type, counts, trumpSuit, editIndex }
   menuOpen: false,
-  draft: { selected: [], dealer: 0, adding: false, newName: '', editing: false }, // dealer: ilk eli dağıtan koltuk
+  draft: { selected: [], caller: 0, adding: false, newName: '', editing: false }, // caller: ilk eli söyleyen koltuk
   settings: null,             // ayarlar ekranı taslağı
   lastTotals: null,           // { id, totals } — kaydedilen elde değişen puanları vurgulamak için
   imageUrl: null,             // paylaşım görseli önizlemesi (object URL)
@@ -63,8 +63,6 @@ const activeGame = () => state.viewGame || state.game;
 const isStandalone = () => Boolean(window.matchMedia?.('(display-mode: standalone)')?.matches || navigator.standalone === true);
 const isIOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 
-// Sıra satırı: dağıtan ve bir sonraki koltuktaki söyleyen. "Ali dağıtıyor, Veli söylüyor"
-const turnLine = (players, dealer, deals = 'dağıtıyor', calls = 'söylüyor') => `${players[dealer]} ${deals}, ${players[callerAfter(dealer)]} ${calls}`;
 const joinTr = list => (list.length <= 1 ? list.join('') : `${list.slice(0, -1).join(', ')} ve ${list[list.length - 1]}`);
 const outcomeTag = kind => (kind === 'king' ? '<span class="tag king">King</span>' : kind === 'out' ? '<span class="tag out">Çıktı</span>' : '<span class="tag sunk">Battı</span>');
 const crownSvg = () => '<svg class="crown" viewBox="0 0 64 50" aria-hidden="true"><path d="M5 38 8 13l14 12L32 5l10 20 14-12 3 25Z"/><rect x="6" y="40" width="52" height="7" rx="2.5"/></svg>';
@@ -310,18 +308,19 @@ views.new = () => {
   const addRow = d.adding
     ? `<form class="roster-add" data-form="roster-add"><input class="input" id="new-name" data-field="new-name" value="${esc(d.newName)}" placeholder="İsim" autocomplete="off" autocapitalize="words" enterkeyhint="done" aria-label="Yeni oyuncu adı"><button class="btn btn-primary" type="submit">Ekle</button></form>`
     : `<button class="roster-row roster-pick add" data-action="roster-add-open"><span class="roster-name">Yeni oyuncu ekle</span><span class="seat plus" aria-hidden="true">+</span></button>`;
-  const dealerPick = full ? `<div class="section"><h2>İlk dağıtan</h2>
-    <div class="dealer-pick">${d.selected.map((n, i) => `<button data-action="pick-dealer" data-index="${i}" aria-pressed="${d.dealer === i}">${esc(n)}</button>`).join('')}</div>
-    <div class="stack" style="margin-top:10px"><button class="btn btn-ghost" data-action="random-dealer">Rastgele seç</button></div>
-    <p class="hint" style="margin-top:12px">Hatırlatma: ilk eli karo ikilisi olan oyuncu başlatır.</p>
+  // İlk eli söyleyen seçilir; ilk elin kartını kimin dağıttığı bilinmez, o yüzden sorulmaz ve yazılmaz.
+  const callerPick = full ? `<div class="section"><h2>İlk eli söyleyen</h2>
+    <div class="caller-pick">${d.selected.map((n, i) => `<button data-action="pick-caller" data-index="${i}" aria-pressed="${d.caller === i}">${esc(n)}</button>`).join('')}</div>
+    <div class="stack" style="margin-top:10px"><button class="btn btn-ghost" data-action="random-caller">Rastgele seç</button></div>
+    <p class="hint" style="margin-top:12px">Hatırlatma: ilk eli karo ikilisi olan oyuncu söyler.</p>
   </div>` : '';
   return `<div class="screen has-bar">
   <header class="topbar"><button class="icon-btn" data-action="go" data-view="home" aria-label="Geri">‹</button><h1>Yeni oyun</h1>${roster.length ? `<button class="icon-btn edit-toggle" data-action="roster-edit-toggle" aria-pressed="${d.editing}">${d.editing ? 'Bitti' : 'Düzenle'}</button>` : '<span></span>'}</header>
   <p class="hint">${roster.length ? 'Oyuncuları oturma sırasıyla, saat yönünde dokunarak seçin.' : 'Önce oyuncuları listeye ekleyin; sonraki oyunlarda listeden seçersiniz.'}</p>
   <div class="panel roster">${rows}${addRow}</div>
-  ${dealerPick}
+  ${callerPick}
 </div>
-<div class="bottom-bar"><div class="inner"><button class="btn btn-primary btn-block" data-action="start-game"${full ? '' : ' disabled'}>Oyunu başlat</button><span class="who">${full ? esc(turnLine(d.selected, d.dealer, 'dağıtacak', 'söyleyecek')) : `${d.selected.length}/4 oyuncu seçildi`}</span></div></div>`;
+<div class="bottom-bar"><div class="inner"><button class="btn btn-primary btn-block" data-action="start-game"${full ? '' : ' disabled'}>Oyunu başlat</button><span class="who">${full ? `${esc(d.selected[d.caller])} ilk eli söyleyecek` : `${d.selected.length}/4 oyuncu seçildi`}</span></div></div>`;
 };
 
 // ---------- eylemler (ana ekran, yeni oyun) ----------
@@ -340,14 +339,14 @@ Object.assign(actions, {
       const grown = ensureInRoster(roster, last.players);
       if (grown !== roster) store.saveNames(grown);
     }
-    // İlk dağıtan her oyunda bir koltuk ilerler: geçen oyunun ilk elini söyleyen, bu oyunda ilk eli dağıtır.
-    state.draft = { selected: last ? [...last.players] : [], dealer: last ? callerForHand(last, 0) : 0, adding: false, newName: '', editing: false };
+    // İlk oyunda ilk eli 1. sıradaki söyler (karo ikilisi olan en başa yazılır); sonraki oyunlarda söyleyen bir koltuk ilerler.
+    state.draft = { selected: last ? [...last.players] : [], caller: openingCaller(last), adding: false, newName: '', editing: false };
     setView('new');
   },
   'seat-toggle'({ name }) {
     const d = state.draft;
     d.selected = toggleSeat(d.selected, name);
-    if (d.dealer >= d.selected.length) d.dealer = 0;
+    if (d.caller >= d.selected.length) d.caller = 0;
     render();
   },
   'roster-add-open'() {
@@ -369,15 +368,15 @@ Object.assign(actions, {
   'roster-remove'({ name }) {
     store.saveNames(removeFromRoster(store.loadNames(), name));
     state.draft.selected = state.draft.selected.filter(x => nameKeyOf(x) !== nameKeyOf(name));
-    if (state.draft.dealer >= state.draft.selected.length) state.draft.dealer = 0;
+    if (state.draft.caller >= state.draft.selected.length) state.draft.caller = 0;
     render();
   },
   'roster-edit-toggle'() { state.draft.editing = !state.draft.editing; state.draft.adding = false; render(); },
-  'pick-dealer'({ index }) { state.draft.dealer = Number(index); render(); },
-  'random-dealer'() {
-    state.draft.dealer = Math.floor(Math.random() * PLAYER_COUNT);
+  'pick-caller'({ index }) { state.draft.caller = Number(index); render(); },
+  'random-caller'() {
+    state.draft.caller = Math.floor(Math.random() * PLAYER_COUNT);
     render();
-    toast(turnLine(state.draft.selected, state.draft.dealer, 'dağıtacak', 'söyleyecek'));
+    toast(`${state.draft.selected[state.draft.caller]} ilk eli söyleyecek`);
   },
   async 'start-game'() {
     const d = state.draft;
@@ -385,8 +384,8 @@ Object.assign(actions, {
     const current = state.game;
     if (current && current.hands.length > 0 && !(await ask('Devam eden bir oyun var. Onu bitmiş sayıp geçmişe kaldıralım mı?', { okLabel: 'Geçmişe kaldır' }))) return;
     if (current) { if (current.hands.length > 0) archive(current); else store.clearCurrent(); }
-    // Kayıtta firstDealer ilk eli söyleyen koltuktur (rules.js): seçilen dağıtanın bir sonraki koltuğu.
-    state.game = createGame({ players: d.selected, firstDealer: callerAfter(d.dealer), rules: store.loadSettings() });
+    // Kayıtta firstDealer ilk eli söyleyen koltuktur (rules.js).
+    state.game = createGame({ players: d.selected, firstDealer: d.caller, rules: store.loadSettings() });
     store.saveNames(ensureInRoster(store.loadNames(), d.selected));
     persist();
     state.boardMode = 'simple';
@@ -466,7 +465,7 @@ views.board = () => {
   const done = Boolean(g.finishedAt) || isFinished(g);
   const totals = gameTotals(g);
   const caller = currentCaller(g); // sıradaki eli söyleyen (hakkı kullanılacak olan)
-  const dealer = currentDealer(g); // kartı dağıtan: bir önceki eli söyleyen
+  const dealer = currentDealer(g); // kartı dağıtan: bir önceki eli söyleyen; ilk elde bilinmez (null)
   const q = quotaState(g);
   const need = kozNeeded(g); // çıkmak için gereken koz eli; yazılacak bir şey yoksa 0
   const king = kingSeat(g);
@@ -534,7 +533,7 @@ views.board = () => {
   ${remaining}
   ${avansCard(g, readOnly)}
 </div>
-${!readOnly && !done ? `<div class="bottom-bar"><div class="inner"><button class="btn btn-primary btn-block" data-action="open-sheet">El ekle</button><span class="who">${esc(turnLine(g.players, dealer))}</span></div></div>` : ''}`;
+${!readOnly && !done ? `<div class="bottom-bar"><div class="inner"><button class="btn btn-primary btn-block" data-action="open-sheet">El ekle</button><span class="who">${esc(turnText(g))}</span></div></div>` : ''}`;
 };
 
 // ---------- El Ekle paneli ----------
@@ -722,13 +721,16 @@ Object.assign(actions, {
     state.menuOpen = false;
     render();
     const g = state.game;
-    const seat = await choose('Şu an kim dağıtıyor?', g.players);
+    // İlk elin dağıtanı bilinmez: ilk el girilmeden önce doğrudan eli söyleyen sorulur.
+    const first = g.hands.length === 0;
+    const seat = await choose(first ? 'İlk eli kim söylüyor?' : 'Şu an kim dağıtıyor?', g.players);
     if (seat < 0) return;
-    if (seat === currentDealer(g)) return toast('Sıra zaten böyle');
-    state.game = withCurrentDealer(g, seat);
+    const next = withCurrentDealer(g, first ? dealerBefore(seat) : seat);
+    if (next.firstDealer === g.firstDealer) return toast('Sıra zaten böyle');
+    state.game = next;
     persist();
     render();
-    toast(`Sıra düzeltildi: ${turnLine(g.players, seat)}`);
+    toast(`Sıra düzeltildi: ${turnText(next)}`);
   },
   'pick-rifki'({ index }) { state.sheet.counts = state.sheet.counts.map((_, i) => (i === Number(index) ? 1 : 0)); renderSheet(); },
   'pick-suit'({ suit }) { state.sheet.trumpSuit = state.sheet.trumpSuit === suit ? null : suit; renderSheet(); },
@@ -817,7 +819,7 @@ Object.assign(actions, {
   },
   rematch() {
     const g = state.finishedGame;
-    state.draft = { selected: [...g.players], dealer: callerForHand(g, 0), adding: false, newName: '', editing: false };
+    state.draft = { selected: [...g.players], caller: openingCaller(g), adding: false, newName: '', editing: false };
     setView('new');
   },
   'reopen-last'() {

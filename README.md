@@ -14,7 +14,8 @@ Android: Chrome menüsü → "Ana ekrana ekle" / "Uygulamayı yükle".
 ## Kullanım
 
 - **Yeni oyun**: listeden dört oyuncuya oturma sırasıyla dokunun (1–4 rozetleri koltuk sırası), gerekirse
-  "Yeni oyuncu ekle"; ilk dağıtanı seçin (bir sonraki oyuncu söyler).
+  "Yeni oyuncu ekle". Karo ikilisi kimdeyse onu 1. seçin: ilk eli 1. sıradaki söyler (başkası söylüyorsa "İlk eli
+  söyleyen"den seçin). İlk elin kartını kimin dağıttığı yazılmaz.
 - **El ekle**: eli söyleyen otomatik gelir (bir eli söyleyen, sonraki eli dağıtır; ondan sonraki söyler); listede yalnızca seçilebilecek türler görünür (her ceza en fazla
   2 kez, oyuncu başına 3 ceza + 2 koz). Sayıları −/+ ile girin, "Kalanı ver" ile tamamlayın.
 - **Kaç kozla çıkar**: ekside olan oyuncunun puanının altında, çıkmak için kaç koz eli alması gerektiği yazar
@@ -25,7 +26,8 @@ Android: Chrome menüsü → "Ana ekrana ekle" / "Uygulamayı yükle".
 - **Oyun bitti**: sonucu paylaşın, aynı oyuncularla yeni oyun açın ya da "Son eli düzelt" ile son eli değiştirin.
 - **Yanlış kaydı düzeltme**: kaydettikten hemen sonra bildirimdeki "Geri al"; Basit görünümde "Düzenle";
   Detaylı görünümde satıra dokunun; sayı girerken değere dokununca 0–13 hızlı seçim şeridi açılır; menüde
-  "Dağıtan sırasını düzelt" ile oyun ortasında dağıtan düzeltilir; bitişte "Son eli düzelt".
+  "Dağıtan sırasını düzelt" ile oyun ortasında dağıtan düzeltilir (ilk el girilmeden önce ilk eli söyleyeni sorar);
+  bitişte "Son eli düzelt".
 - **Menü (⋯)**: son eli sil, skoru sesli oku, metin ya da görsel (PNG) olarak paylaş, dağıtan sırasını düzelt,
   oyunu bitir.
 - **Ekran**: tablo açıkken telefon kararmaz (Ayarlar'dan kapatılabilir).

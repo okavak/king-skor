@@ -230,9 +230,9 @@ input { font: inherit; color: inherit; }
 .input:focus { outline: 2px solid var(--gold-line); border-color: transparent; }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 16px; }
 .chip { min-height: 34px; padding: 0 12px; border-radius: 17px; background: var(--surface-2); font-size: 14px; font-weight: 500; }
-.dealer-pick { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
-.dealer-pick button { min-height: 48px; border-radius: var(--radius-s); background: var(--surface-2); font-weight: 600; border: 2px solid transparent; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 6px; font-size: 14px; }
-.dealer-pick button[aria-pressed="true"] { border-color: var(--gold-text); background: var(--gold-soft); }
+.caller-pick { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.caller-pick button { min-height: 48px; border-radius: var(--radius-s); background: var(--surface-2); font-weight: 600; border: 2px solid transparent; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 6px; font-size: 14px; }
+.caller-pick button[aria-pressed="true"] { border-color: var(--gold-text); background: var(--gold-soft); }
 .toggle-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 56px; padding: 8px 0; border-bottom: 1px solid var(--line); }
 .toggle-row .t { font-weight: 500; }
 .toggle-row .d { font-size: 13px; color: var(--muted); }
