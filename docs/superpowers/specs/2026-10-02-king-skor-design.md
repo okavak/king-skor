@@ -136,7 +136,7 @@ localStorage anahtarları: `king:v1:current`, `king:v1:history`, `king:v1:settin
 2. **Yeni oyun**: kalıcı oyuncu listesi (roster). Listeden dokunarak 4 kişi seçilir; dokunma sırası
    koltuk sırasıdır ve 1–4 rozetiyle gösterilir (kullanıcının alıştığı uygulamayla aynı kalıp). "Yeni
    oyuncu ekle" ile listeye isim eklenir (benzersiz, tr-TR büyük/küçük harf duyarsız), "Düzenle" ile
-   listeden çıkarılır. Dört kişi seçilince "İlk eli söyleyen" seçimi (varsayılan 1. koltuk) ve "Rastgele" görünür.
+   listeden çıkarılır. Dört kişi seçilince alt çubuk "Ali ilk eli söyleyecek" der: ilk eli 1. sıradaki söyler (bölüm 11).
 3. **Oyun tablosu** (rakip uygulamalarla ortak dil): başlık (el sayacı "7/20", dağıtan rozeti),
    "Basit | Detaylı" geçişi. **Basit**: oyuncu başına satır → 2 daire (koz hakkı) + 3 üçgen (ceza
    hakkı; kullanılanlar dolu), ad, büyük toplam (işarete göre renkli), sıradaki dağıtan vurgulu.
@@ -242,32 +242,24 @@ radar grafikler, abonelik/paywall, reklam.
 Kullanıcı isteğiyle bölüm 3'teki "çoklu cihaz senkronu" ve bölüm 7'deki "ortak tablolar" artık kapsamda; A4 değişti:
 gruptayken biten oyunlar Cloudflare Worker + D1'deki ortak kayda da gider. Ayrıntılar: `2026-11-03-ortak-grup-design.md`.
 
-## 11. Söyleyen ve dağıtan ayrımı (2026-11-20, kullanıcı düzeltmesi)
+## 11. Söyleyen sırası (2026-11-20 ve 2026-12-19, kullanıcı düzeltmeleri)
 
-- Kural (kullanıcı): eli söyleyen (oynanacak eli seçen) ile kartı dağıtan ayrı kişilerdir. Bir eli söyleyen,
-  sonraki eli dağıtır; ondan sonraki oyuncu söyler. Bölüm 3'teki "Dağıtan oyuncu eli seçer" ve arayüzdeki
-  "dağıtan / dağıtıyor" etiketleri aslında söyleyeni anlatıyordu.
-- Kayıt değişmedi: `game.firstDealer` ve `hand.dealer` alanları söyleyen koltuğu tutmaya devam eder (eski oyunlar,
-  yedekler ve ortak grup kaydı uyumlu). Haklar ve "Kendi seçtiği eller" analizi zaten söyleyene göreydi.
-  Kodda söyleyen `callerForHand` / `currentCaller`, dağıtan `currentDealer` (söyleyenden bir önceki koltuk).
-- Tablo: söyleyenin satırında altın çizgi ve "söylüyor", bir önceki koltukta "dağıtıyor"; alt çubukta
-  "Ali dağıtıyor, Veli söylüyor". "X konuşuyor" yazıları "X söylüyor" oldu (kullanıcının sözcüğü).
-- Yeni oyun: ilk eli SÖYLEYEN seçilir (ilk eli kimin dağıttığı sorulmaz; aşağıdaki 2026-12-19 düzeltmesine bakın).
-  Varsayılan ilk söyleyen, ilk oyunda 1. koltuk; sonraki her oyunda bir koltuk ilerler.
-- "Dağıtan sırasını düzelt" gerçek dağıtanı sorar ve sırayı ona göre kurar (`withCurrentDealer`). İlk el
-  oynanmadan önce dağıtan bilinmediği için o zaman "İlk eli kim söylüyor?" diye sorar.
-
-### Düzeltme (2026-12-19, kullanıcı düzeltmesi): ilk elin dağıtanı bilinmez
-
-- Kural (kullanıcı): oyun karo ikilisi kimdeyse onunla başlar ve oyuncular ona göre sıralanır, yani ilk eli 1. sıradaki
-  oyuncu söyler. İlk elin kartını kimin dağıttığı bilinmez (kartlar oyun uygulamaya girilmeden dağıtılmıştır).
-- Hata: 11. bölümün ilk sürümü "İlk dağıtan"ı seçtirip bir sonraki koltuğu söyleyen yapıyordu ve varsayılan 1. koltuktu.
-  İlk oyunda "1. oyuncu dağıtıyor, 2. oyuncu söylüyor" görünüyor, her elin söyleyeni (ve ceza/koz hakları) bir koltuk
-  kayıyordu. Eski davranış (b41d4fe öncesi): seçilen koltuk ilk eli söyler, ilk oyunda varsayılan 1. koltuk.
-- `currentDealer(game)` ilk elde `null` döner; tablo ve alt çubuk yalnızca "Ali söylüyor" yazar, kimse "dağıtıyor"
-  olmaz. İkinci elden itibaren "Ali dağıtıyor, Veli söylüyor". Satırı `turnText(game)` üretir.
-- Yeni oyunda seçilen koltuk doğrudan `game.firstDealer` olur (kayıt değişmedi). `openingCaller(last)`: ilk oyunda 0,
-  sonrasında geçen oyunun ilk söyleyeninden bir sonraki koltuk. Sonraki oyunlarda ilk elin dağıtanı da yazılmaz.
+- Kural (kullanıcı): eli söyleyen, oynanacak eli seçen kişidir. Seçilen oyuncu sırası 1-2-3-4'tür ve ilk eli HER oyunda
+  1. sıradaki söyler (oyun karo ikilisi kimdeyse onunla başlar, oyuncular ona göre sıralanır); sonraki eller 2-3-4-1 diye gider.
+- **Uygulama kimin dağıttığını hiç yazmaz ve sormaz** (kullanıcı kararı). Bölüm 3'teki "Dağıtan oyuncu eli seçer" ve eski
+  arayüzdeki "dağıtan / dağıtıyor / konuşuyor" yazıları aslında söyleyeni anlatıyordu; hepsi "söyleyen / söylüyor" oldu.
+- Geçmiş (tekrarlanmasın): 2026-11-20'de bir "söyleyen ve dağıtan" ayrımı eklendi ("Ali dağıtıyor, Veli söylüyor", "İlk
+  dağıtan" seçimi). Yeni oyunda "1. oyuncu dağıtıyor, 2. oyuncu söylüyor" görünüyor, her elin söyleyeni ve ceza/koz hakları
+  bir koltuk kayıyordu. İlk düzeltme ayrı bir "ilk söyleyen" numarası ve "her oyunda bir koltuk ilerle" varsayılanı bıraktı;
+  oyuncular yeniden sıralanınca numara listeden ayrıştı (1. sırada Ali varken "Veli ilk eli söyleyecek" yazdı).
+  2026-12-19'da dağıtan kavramı ve seçici tümüyle kaldırıldı: sıra tek doğru kaynaktır.
+- Kayıt değişmedi: `game.firstDealer` ve `hand.dealer` alanları söyleyen koltuğu tutar (eski oyunlar, yedekler ve ortak
+  grup kaydı uyumlu); yeni oyunda `firstDealer` hep 0. Haklar ve "Kendi seçtiği eller" analizi söyleyene göredir.
+  Kodda söyleyen `callerForHand` / `currentCaller`.
+- Tablo: söyleyenin satırında altın çizgi ve "söylüyor"; alt çubukta "Ali söylüyor". Yeni oyun ekranında seçici ve
+  "Rastgele" yoktur; alt çubuk "Ali ilk eli söyleyecek" der (1. sıradaki).
+- Menüdeki "Söyleyen sırasını düzelt" "Şu an kim söylüyor?" diye sorar ve sırayı ona göre kurar (`withCurrentCaller`);
+  oynanmış ellerin söyleyeni yeniden damgalanır.
 - `tests/sw.test.js`: açılış modüllerinin içe aktardığı her adın gerçekten dışa aktarıldığı denetlenir
   (adı değişen bir işlev app.js'de eski adıyla kalırsa uygulama hiç açılmaz).
 
